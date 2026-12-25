@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Service pilot · Effect explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#163449;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1150px;padding:0 26px;margin:0 auto}header{background:#102f43;color:white;padding:33px 0 28px}
+header main,.controls,.flex{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.04em;line-height:1.25}h2{font-size:21px;letter-spacing:-.025em}
+small,.tag{font-size:12px;letter-spacing:.105em;font-weight:700;text-transform:uppercase}header small{color:#8ce2d4}.tag{display:inline-block;border:1px solid #6a94a4;border-radius:20px;padding:7px 15px;color:#e3f7ff}
+.controls{padding:20px 0;justify-content:flex-start;gap:20px}select,button{font:inherit;color:inherit;border:1px solid #abbfc8;padding:7px 12px;border-radius:7px;background:white;cursor:pointer}label{font-weight:600;font-size:14px}select{margin-left:8px}
+button{margin-left:auto;font-size:14px}button:hover{background:#e0f1f0}input{accent-color:#006e65;vertical-align:middle;width:118px}
+output{display:inline-block;min-width:50px;color:#00645b}section{border:1px solid #d4e0e4;background:white;border-radius:13px;padding:24px}
+#decision{background:#d9f0ea;color:#094e4a;padding:19px 25px;border-left:5px solid #017767;border-radius:0 10px 10px 0}
+#decision h2{margin:3px 0}#decision p{font-size:15px}#decision.caution{background:#fff0d8;color:#684112;border-color:#b57010}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:18px;margin:19px 0}
+.sub,footer,details{color:#486374;font-size:14px}.sub{margin-top:4px}.row{display:grid;grid-template-columns:104px 1fr 75px;align-items:center;gap:10px;font-size:14px}
+.lane{height:57px;position:relative;background:linear-gradient(90deg,transparent 49.6%,#a3b8c5 49.6% 50.4%,transparent 50.4%);border-bottom:1px solid #edf1f2}
+.interval{position:absolute;height:4px;top:26px;border-radius:4px;background:var(--ink)}
+.dot{position:absolute;top:20px;width:16px;height:16px;transform:translateX(-50%);border:2px solid white;background:var(--ink);border-radius:50%}
+.target{position:absolute;height:100%;border-left:2px dashed #af5c1d}.value{text-align:right;font-weight:700;color:var(--ink);font-size:18px}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:#587282;padding-top:4px}
+.hint{font-size:13px;color:#526a79;margin-top:17px}.hint b{color:#904611}table{width:100%;border-collapse:collapse;margin-top:15px;font-size:14px}
+th,td{padding:11px 6px;border-bottom:1px solid #e5ecef;text-align:right}th:first-child,td:first-child{text-align:left}td.best{color:#006256;background:#d9f0ea;font-weight:700}
+summary{cursor:pointer;font-weight:700;color:#163449}details{padding:0 4px}details p{margin:10px 0}footer{padding:17px 0 30px}
+@media(max-width:920px){.grid{grid-template-columns:1fr}button{margin-left:0}}@media(max-width:540px){main{padding:0 12px}section{padding:15px}.controls{gap:12px}select{margin-left:3px;padding:6px}.row{grid-template-columns:78px 1fr 50px;gap:4px;font-size:12px}.value{font-size:14px}th,td{font-size:13px;padding:9px 3px}header{padding:20px 0}.tag{font-size:10px}}
+</style></head><body>
+<header><main><div><small>Operations analytics &nbsp; / &nbsp; Experiment 01</small><h1>Which change improves service?</h1></div><span class="tag">Synthetic pilot</span></main></header>
+<main>
+<div class="controls">
+<label>Queue <select id="queue"><option value="All">All queues</option><option>Billing</option><option>Orders</option></select></label>
+<label>Window <select id="weeks"><option value="2">Weeks 1–2</option><option value="4">Weeks 1–4</option><option value="6" selected>Weeks 1–6</option></select></label>
+<label>Minimum gain <input id="gain" type="range" min="0" max="6" step=".5" value="2"> <output id="threshold" for="gain"></output></label>
+<button id="reset">Reset filters</button>
+</div>
+<div id="decision" aria-live="polite"><small id="scope"></small><h2 id="headline"></h2><p id="detail"></p></div>
+<div class="grid">
+<section><h2>Estimated change in satisfaction</h2><p class="sub">Score points · Approximate 95% confidence intervals</p>
+<div id="effects" aria-hidden="true"></div>
+<div class="row" aria-hidden="true"><span></span><div class="axis"><span>−8</span><span>−4</span><span>0</span><span>+4</span><span>+8</span></div></div>
+<p class="hint"><b>Dashed line</b> shows the minimum gain for each intervention. Interaction measures how the script effect changes with coaching.</p></section>
+<section><h2>Average score by group</h2><p class="sub">0–100 scale · 40 agents in each cell</p>
+<table><thead><tr><th>Training</th><th>Usual script</th><th>New script</th></tr></thead><tbody id="cells"></tbody></table>
+<p class="hint" id="best"></p></section>
+</div>
+<section><h2>Decision table</h2>
+<table><thead><tr><th>Contrast</th><th>Change</th><th>95% interval</th><th>Result</th></tr></thead><tbody id="numbers"></tbody></table>
+<p class="hint">A change clears the target only if the entire interval exceeds the minimum. The interaction is compared with zero.</p></section>
+<br><details><summary>How the simulation works</summary>
+<p>160 synthetic agents are randomly assigned to the four combinations of coaching and script. Each handles ten calls per queue per week. The model gives coaching a growing benefit and makes the script effect depend on queue. Simulated scores include agent differences and call noise.</p>
+<p>Calculate one mean per agent, then average within each group. For each contrast the variance is the sum of the four group sample variances weighted by squared contrast coefficients and divided by 40. Intervals use 1.96 standard errors. Filters reuse agents. Treat repeated comparisons as exploratory.</p></details>
+<footer>Training example only · No real customer or employee records · Runs entirely offline</footer>
+<noscript>Enable JavaScript to explore the simulated pilot.</noscript>
+</main>
+<script>
+const data={"All-2":{"agents":160,"calls":6400,"means":[70.84,70.55,75.0,73.55],"effects":{"Coaching":[3.58,1.52,5.65],"Script":[-0.87,-2.93,1.2],"Interaction":[-1.15,-5.29,2.98]}},"All-4":{"agents":160,"calls":12800,"means":[71.36,70.59,75.66,74.23],"effects":{"Coaching":[3.97,1.95,5.98],"Script":[-1.1,-3.11,0.92],"Interaction":[-0.65,-4.68,3.38]}},"All-6":{"agents":160,"calls":19200,"means":[71.52,70.81,76.24,75.03],"effects":{"Coaching":[4.47,2.47,6.47],"Script":[-0.96,-2.95,1.04],"Interaction":[-0.5,-4.5,3.49]}},"Billing-2":{"agents":160,"calls":3200,"means":[68.36,71.19,73.16,73.87],"effects":{"Coaching":[3.74,1.59,5.89],"Script":[1.77,-0.38,3.92],"Interaction":[-2.11,-6.41,2.18]}},"Billing-4":{"agents":160,"calls":6400,"means":[69.25,71.03,73.72,74.43],"effects":{"Coaching":[3.93,1.88,5.98],"Script":[1.24,-0.81,3.29],"Interaction":[-1.07,-5.17,3.02]}},"Billing-6":{"agents":160,"calls":9600,"means":[69.67,71.29,74.32,75.43],"effects":{"Coaching":[4.39,2.37,6.41],"Script":[1.36,-0.66,3.38],"Interaction":[-0.52,-4.55,3.52]}},"Orders-2":{"agents":160,"calls":3200,"means":[73.32,69.91,76.84,73.24],"effects":{"Coaching":[3.42,1.25,5.6],"Script":[-3.5,-5.68,-1.33],"Interaction":[-0.19,-4.54,4.16]}},"Orders-4":{"agents":160,"calls":6400,"means":[73.47,70.15,77.59,74.03],"effects":{"Coaching":[4.0,1.94,6.06],"Script":[-3.44,-5.5,-1.37],"Interaction":[-0.24,-4.36,3.89]}},"Orders-6":{"agents":160,"calls":9600,"means":[73.36,70.34,78.16,74.64],"effects":{"Coaching":[4.55,2.52,6.59],"Script":[-3.27,-5.31,-1.24],"Interaction":[-0.49,-4.56,3.57]}}};
+const el=id=>document.getElementById(id);
+const signed=v=>(v>0?"+":"")+v.toFixed(2);
+const position=n=>(n+8)*6.25;
+function update(){
+ const queue=el("queue").value, weeks=el("weeks").value, target=Number(el("gain").value);
+ const view=data[queue+"-"+weeks], passing=[];
+ el("threshold").textContent=target.toFixed(1)+" pts";
+ el("scope").textContent=(queue==="All"?"All queues":queue)+"  /  "+view.agents+" agents  /  "+view.calls.toLocaleString("en-US")+" calls";
+ let plots="",numbers="";
+ for(const [name,[value,lo,hi]] of Object.entries(view.effects)){
+  const interaction=name==="Interaction", clears=lo>target && !interaction;
+  if(clears) passing.push(name);
+  const note=interaction?(lo>0||hi<0?"Excludes zero":"Includes zero"):(clears?"Clears target":(hi<target?"Below target":"Uncertain"));
+  plots+='<div class="row" style="--ink:'+(clears?"#007469":"#355b7b")+'"><b>'+name+'</b><div class="lane">'+
+   (interaction?'':'<div class="target" style="left:'+position(target)+'%"></div>')+
+   '<div class="interval" style="left:'+position(lo)+'%;width:'+(position(hi)-position(lo))+'%"></div>'+
+   '<div class="dot" style="left:'+position(value)+'%"></div></div><span class="value">'+signed(value)+'</span></div>';
+  numbers+='<tr><td>'+name+'</td><td>'+signed(value)+'</td><td>'+signed(lo)+' to '+signed(hi)+'</td><td>'+note+'</td></tr>';
+ }
+ el("effects").innerHTML=plots;
+ el("numbers").innerHTML=numbers;
+ el("decision").className=passing.length?"":"caution";
+ el("headline").textContent=passing.length?passing.join(" and ")+(passing.length===1?" clears":" clear")+" the "+target.toFixed(1)+"-point target":"Neither change clears the "+target.toFixed(1)+"-point target";
+ const [est,low,high]=view.effects.Coaching;
+ el("detail").textContent="Coaching changes the average by "+signed(est)+" points. Its interval runs from "+signed(low)+" to "+signed(high)+".";
+ const best=Math.max(...view.means);
+ const cell=v=>'<td class="'+(v===best?"best":"")+'">'+v.toFixed(2)+'</td>';
+ el("cells").innerHTML=["Usual","Coached"].map((a,i)=>'<tr><td>'+a+'</td>'+cell(view.means[i*2])+cell(view.means[i*2+1])+'</tr>').join("");
+ const label=["usual training and script","usual training with new script","coaching with usual script","coaching with new script"][view.means.indexOf(best)];
+ el("best").textContent="Highest observed mean is "+best.toFixed(2)+" for "+label+". A ranking alone cannot establish a difference.";
+}
+for(const id of ["queue","weeks","gain"])el(id).addEventListener("input",update);
+el("reset").addEventListener("click",()=>{el("queue").value="All";el("weeks").value="6";el("gain").value="2";update()});
+update();
+</script></body></html>
