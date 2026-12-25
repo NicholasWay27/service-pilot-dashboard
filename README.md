@@ -1,8 +1,6 @@
-# Which service change clears a two-point target?
+# Would I expand a coaching pilot after four weeks?
 
-An operations team can fund coaching or switch call scripts. How should it judge an improvement when each agent handles many calls?
-
-**In this synthetic pilot, coaching cleared the target after six weeks.** The estimated gain was 4.47 points and the lower confidence limit was 2.47. The script estimate was negative overall. Queue-level estimates point in opposite directions.
+**I’d wait for six weeks in this simulation.** The target is a two-point improvement on a 100-point scale. At four weeks, the lower confidence limit for coaching is 1.95. By six weeks the estimated gain is 4.47 points and the lower limit reaches 2.47.
 
 | Six-week contrast | Change on a 100-point scale | Approximate 95% interval |
 |---|---:|---:|
@@ -10,26 +8,28 @@ An operations team can fund coaching or switch call scripts. How should it judge
 | New script | −0.96 | −2.95 to +1.04 |
 | Interaction | −0.50 | −4.50 to +3.49 |
 
-## Explore the pilot
+## Try changing the decision
 
-Download [dashboard.html](dashboard.html) and open it in a browser. All data, styles and JavaScript are embedded. No server or BI license is needed. Try the following checks.
+Download [dashboard.html](dashboard.html) and open it locally. The page runs offline and includes all nine views.
 
-- Select weeks 1–4. The lower limit for coaching drops to 1.95, just short of the two-point target.
-- Compare Billing and Orders in week six. The estimated script change is +1.36 in Billing and −3.27 in Orders.
-- Raise the minimum gain to three. The full-period coaching result becomes uncertain under the stricter rule.
+- Set the window to **Weeks 1–4**, then **Weeks 1–6**. Watch the coaching decision change.
+- Keep **Weeks 1–6** and switch from Billing to Orders. The estimated script effect goes from +1.36 to −3.27 points. The overall figure hides the difference.
+- Return to all queues and raise the target to three points. Coaching still has the same estimated effect, but the lower limit falls short of the new threshold.
 
-## What counts as evidence?
+## Why 19,200 calls give me 160 independent units
 
-The generator assigns 160 synthetic agents evenly across a two-by-two factorial design. Each handles ten calls in each queue every week for six weeks. Coaching effectiveness grows over time by design. The generator also gives the script a different effect by queue. These choices demonstrate the workflow and cannot establish how a real workplace would respond.
+Coaching and script assignments happen at the agent level. A busy agent could generate a lot of observations without adding an independent treatment assignment. I gave each agent one mean per view.
 
-The 19,200 calls come from **160 independent experimental units**. Each agent contributes one mean within a view. The main effects compare marginal means. The interaction is the change in script effect between coached and uncoached agents. Variance is estimated from the four groups of agent means using the squared contrast weights. Intervals use a normal approximation with 1.96 standard errors.
+The simulation assigns 160 agents evenly to the four combinations of coaching and script. Each handles ten calls per queue per week for six weeks. The generator builds in a growing coaching effect and a queue-specific script effect. The exercise shows how the decision rule behaves under those assumptions.
 
-The decision rule requires the lower limit to exceed a user-selected minimum. It uses the displayed two-decimal limits. Repeated looks and overlapping filters are exploratory. A real pilot would require a prespecified analysis window and a plan for multiple comparisons.
+I compared marginal means for each intervention. The interaction measures how the script effect changes with coaching. For uncertainty I combined the four group mean variances using squared contrast weights and used 1.96 standard errors for approximate 95% intervals.
+
+The dashboard requires the displayed lower limit, rounded to two decimals, to exceed the target. Overlapping views are exploratory. For a real pilot I’d choose a primary window in advance and plan how to handle multiple comparisons.
 
 ## Rebuild and check
 
 Python 3.12.4, standard library only. Run `python build.py` and `python -m unittest -v`. Seed 580 generates the same independent-agent simulation. [build.py](build.py) embeds nine aggregate views into [template.html](template.html). Tests check group balance, known contrasts, uncertainty and the exported file.
 
-## Origin
+## Project background
 
-This new AI-assisted dashboard extends a question from my Penn State STAT 580 design coursework. All scenarios, data and code were created separately for this portfolio. The example uses no staff records, course prompt, commercial data or private research.
+I adapted an experimental design question from Penn State STAT 580 into a dashboard for an operations manager. The scenario and simulation are original to this portfolio. I used AI to help implement the analysis and interactive controls.
